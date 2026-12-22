@@ -1,0 +1,17 @@
+{
+	"fixed": {
+		"file_version": "0.1.0",
+		"product_version": "0.1.0"
+	},
+	"info": {
+		"0409": {
+			"FileVersion": "0.1.0",
+			"ProductVersion": "0.1.0",
+			"CompanyName": "shia404",
+			"FileDescription": "mhxy desktop client",
+			"LegalCopyright": "Copyright 2026 shia404",
+			"ProductName": "mhxy",
+			"Comments": "mhxy desktop client"
+		}
+	}
+}
