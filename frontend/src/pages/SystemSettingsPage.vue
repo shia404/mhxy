@@ -1,17 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { AppService, SyncService, type AppInfo, type SyncOverview } from '../../bindings/github.com/shia404/mhxy'
+import { SyncService, type SyncOverview } from '../../bindings/github.com/shia404/mhxy'
 import AppIcon from '../components/AppIcon.vue'
 
-type LoadState = 'loading' | 'ready' | 'error'
 type Tone = 'success' | 'danger' | 'muted' | 'info'
 
 const MODIFIER_KEYS = new Set(['Control', 'Shift', 'Alt', 'Meta'])
-
-interface InfoRow {
-  label: string
-  value: string
-}
 
 interface IntegrationTile {
   label: string
@@ -19,16 +13,6 @@ interface IntegrationTile {
   hint: string
   tone: Tone
 }
-
-const OS_LABELS: Record<string, string> = {
-  windows: 'Windows',
-  darwin: 'macOS',
-  linux: 'Linux',
-}
-
-const state = ref<LoadState>('loading')
-const info = ref<AppInfo | null>(null)
-const errorMessage = ref('')
 
 const syncOverview = ref<SyncOverview | null>(null)
 const overviewError = ref('')
@@ -49,85 +33,34 @@ const hotkeyHint = computed(() => {
   if (overviewError.value) return overviewError.value
   if (!syncOverview.value) return '正在读取快捷键配置…'
   if (!syncOverview.value.hotkeyRegistered) {
-    return syncOverview.value.hotkeyError || '全局快捷键未注册，请重新录入并保存。'
+    return syncOverview.value.hotkeyError || '快捷键未生效，请重新录入并保存。'
   }
-  return '点击“录入快捷键”后按下新的组合键，例如 Ctrl+Shift+S 或 F8；保存后立即生效并写入 config.yaml。'
+  return '点击“录入快捷键”后按下新的组合键，例如 Ctrl+Shift+S 或 F8；保存后立即生效。'
 })
-
-const platformLabel = computed(() => {
-  const current = info.value
-  if (!current) return '—'
-  return `${OS_LABELS[current.os] ?? current.os} · ${current.arch}`
-})
-
-const infoRows = computed<InfoRow[]>(() => [
-  { label: '应用名称', value: info.value?.name ?? '—' },
-  { label: '应用版本', value: formatVersion(info.value?.version ?? '') },
-  { label: '运行环境', value: info.value?.environment ?? '—' },
-  { label: 'Go 版本', value: info.value?.goVersion ?? '—' },
-  { label: 'Wails 版本', value: formatVersion(info.value?.wailsVersion ?? '') },
-  { label: '运行平台', value: platformLabel.value },
-])
 
 const integrationTiles = computed<IntegrationTile[]>(() => {
   const current = syncOverview.value
   if (!current) {
     return [
-      { label: 'DeepSeek 识别', value: '—', hint: overviewError.value || '尚未读取配置', tone: 'muted' },
+      { label: '识别服务', value: '—', hint: overviewError.value || '尚未读取配置', tone: 'muted' },
       { label: '飞书多维表格', value: '—', hint: overviewError.value || '尚未读取配置', tone: 'muted' },
     ]
   }
   return [
     {
-      label: 'DeepSeek 识别',
+      label: '识别服务',
       value: current.deepSeekConfigured ? '已配置' : '未配置',
-      hint: current.deepSeekConfigured
-        ? `视觉模型 ${current.deepSeekModel}`
-        : '请在本地 config.yaml 的 secrets.deepseek_api_key 中填写密钥',
+      hint: current.deepSeekConfigured ? '截图识别服务已就绪' : '尚未配置识别服务',
       tone: current.deepSeekConfigured ? 'success' : 'danger',
     },
     {
       label: '飞书多维表格',
       value: current.feishuConfigured ? '已配置' : '未配置',
-      hint: current.feishuConfigured
-        ? '按截图左上角识别区服自动分表（每个区服独立数据表，字段结构一致）'
-        : '请在本地 config.yaml 中填写飞书 App ID、App Secret 与多维表格地址',
+      hint: current.feishuConfigured ? '按区服自动分表，同步服务已就绪' : '尚未配置飞书多维表格',
       tone: current.feishuConfigured ? 'success' : 'danger',
     },
   ]
 })
-
-const statusCopy = computed(() => {
-  switch (state.value) {
-    case 'ready':
-      return {
-        title: 'Go 后端已连接',
-        description: '服务调用成功，前后端通信正常。',
-      }
-    case 'error':
-      return {
-        title: 'Go 后端连接失败',
-        description: errorMessage.value || '无法调用后端服务，请重试。',
-      }
-    default:
-      return {
-        title: '正在连接 Go 后端…',
-        description: '正在读取应用与运行环境信息。',
-      }
-  }
-})
-
-const actionLabel = computed(() => (state.value === 'loading' ? '检测中…' : '重新检测'))
-const paneCaption = computed(() => {
-  if (state.value === 'ready') return '实时数据'
-  if (state.value === 'error') return '不可用'
-  return '读取中'
-})
-
-function formatVersion(version: string): string {
-  if (!version) return '—'
-  return version.startsWith('v') ? version : `v${version}`
-}
 
 function normalizeError(error: unknown): string {
   if (error instanceof Error) return error.message
@@ -247,21 +180,6 @@ async function saveHotkey() {
   }
 }
 
-async function loadAppInfo() {
-  state.value = 'loading'
-  errorMessage.value = ''
-
-  try {
-    info.value = await AppService.GetAppInfo()
-    state.value = 'ready'
-  } catch (error) {
-    console.error(error)
-    info.value = null
-    errorMessage.value = error instanceof Error ? error.message : String(error)
-    state.value = 'error'
-  }
-}
-
 async function loadSyncOverview() {
   try {
     const next = await SyncService.GetOverview()
@@ -277,12 +195,8 @@ async function loadSyncOverview() {
   }
 }
 
-async function refreshAll() {
-  await Promise.all([loadAppInfo(), loadSyncOverview()])
-}
-
 onMounted(() => {
-  void refreshAll()
+  void loadSyncOverview()
 })
 
 onUnmounted(() => {
@@ -296,70 +210,15 @@ onUnmounted(() => {
       <div>
         <p class="page-eyebrow">Settings</p>
         <h1 class="page-title">系统设置</h1>
-        <p class="page-description">查看应用与后端运行信息，修改截图快捷键，以及查看 DeepSeek 和飞书同步的配置状态。</p>
+        <p class="page-description">修改截图快捷键，查看同步服务的配置状态。</p>
       </div>
       <span class="page-tag">快捷键可修改</span>
     </header>
 
-    <section class="settings-grid" aria-label="系统运行信息">
-      <article class="settings-card connection-card">
-        <div class="connection-orb" :class="`is-${state}`" aria-hidden="true">
-          <AppIcon v-if="state === 'loading'" name="refresh" :size="24" class="orb-spinner" />
-          <AppIcon v-else-if="state === 'ready'" name="check" :size="25" :stroke-width="2.1" />
-          <AppIcon v-else name="alert" :size="25" />
-        </div>
-
-        <div class="connection-summary" role="status" aria-live="polite">
-          <p class="card-kicker">后端连接</p>
-          <h2 class="connection-title">{{ statusCopy.title }}</h2>
-          <p class="connection-desc">{{ statusCopy.description }}</p>
-        </div>
-
-        <div class="connection-actions">
-          <p v-if="state === 'error'" class="error-hint">
-            请确认应用通过 <code>wails3 dev</code> 或构建后的客户端启动，然后重试。
-          </p>
-          <button
-            type="button"
-            class="refresh-button"
-            :disabled="state === 'loading'"
-            :aria-busy="state === 'loading'"
-            @click="refreshAll"
-          >
-            <AppIcon name="refresh" :size="15" :class="{ spinning: state === 'loading' }" />
-            {{ actionLabel }}
-          </button>
-        </div>
-      </article>
-
-      <article class="settings-card info-card">
-        <header class="card-header">
-          <div>
-            <p class="card-kicker">运行信息</p>
-            <h2 class="card-title">应用与运行环境</h2>
-          </div>
-          <span class="pane-caption">
-            <span class="pane-indicator" :class="`is-${state}`" aria-hidden="true"></span>
-            {{ paneCaption }}
-          </span>
-        </header>
-
-        <dl class="info-list">
-          <div v-for="row in infoRows" :key="row.label" class="info-row">
-            <dt>{{ row.label }}</dt>
-            <dd>
-              <span v-if="state === 'loading'" class="skeleton" aria-hidden="true"></span>
-              <span v-else class="info-value">{{ row.value }}</span>
-            </dd>
-          </div>
-        </dl>
-      </article>
-    </section>
-
     <section class="settings-card sync-card" aria-label="快捷键与同步配置">
       <header class="card-header">
         <div>
-          <p class="card-kicker">Sync &amp; Integration</p>
+          <p class="card-kicker">同步配置</p>
           <h2 class="card-title">快捷键与同步配置</h2>
         </div>
         <span class="pane-caption">
@@ -429,7 +288,7 @@ onUnmounted(() => {
       <span class="settings-note-icon" aria-hidden="true">
         <AppIcon name="settings" :size="15" />
       </span>
-      <p>运行信息只读展示；截图快捷键可在此录入并保存，保存后会立即重新注册并写入本地 config.yaml。DeepSeek、飞书多维表格及密钥通过本地 config.yaml 配置，密钥不会显示在此页面或返回给前端。</p>
+      <p>截图快捷键可在此录入并保存，保存后立即生效。同步服务密钥仅保存在本地配置中，不会显示在此页面。</p>
     </section>
   </div>
 </template>

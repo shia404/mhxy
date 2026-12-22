@@ -68,7 +68,7 @@
   - 数据表首列为公式字段“唯一索引”，并保存物品名称、物品详情、等级、四项价格区间（售卖/收购最低最高价）、截图时间、批次ID 与记录序号；旧的逐条历史价格公式字段已移除。
   - 截图后在桌面右下角显示系统级同步弹窗：包含截图缩略图、区服、物品数量与同步状态，完成后 3 秒自动关闭，不抢占游戏焦点。
   - 本地 SQLite 保存识别与同步历史（默认 `%AppData%\mhxy\history.db`），包含区服字段。
-- 默认页面为“物价管理 / 物价列表”；“同步记录”展示本地历史，“系统设置”展示运行信息与同步配置状态。
+- 默认页面为“物价管理 / 物价列表”；“同步记录”展示本地历史，“系统设置”展示快捷键与同步配置状态；客户端界面不展示技术栈、后端运行环境版本等技术类信息。
 
 ## 目录结构
 
@@ -162,13 +162,13 @@
 | --- | --- | --- |
 | 物价列表（默认） | `/price-management/list` | 说明页：显示 `feishu.bitable_url` 飞书多维表格地址，可直接点击在默认浏览器打开；按区服独立数据表，客户端不上拉/展示线上汇总 |
 | 同步记录 | `/price-management/sync-history` | 读取本地历史；展示区服、目标数据表、状态、识别物品表、错误/警告；`upload_failed` 批次可手动重试 |
-| 系统设置 | `/price-management/settings` | `AppService.GetAppInfo()` 运行信息 + 快捷键录入/修改 + `SyncService.GetOverview()` 非敏感配置状态 |
+| 系统设置 | `/price-management/settings` | 快捷键录入/修改 + 识别服务/飞书同步配置状态（不展示技术栈、Go/Wails 版本、运行平台等运行环境技术信息） |
 
 - 右下角同步弹窗是独立的 Wails 无边框置顶隐藏窗口（URL `/?toast=1`，页面 `ToastNotificationPage.vue`），不显示任务栏图标且不抢占焦点；`ToastService` 暴露 `GetState()` 供弹窗初始化，并通过 `toast:updated` 事件推送状态。
 - `SyncService` 在 `publish()` 中将同步事件同时转发给 `ToastService`，最终状态（`synced` / `*_failed` / `no_items`）后停留 3 秒自动隐藏弹窗。
 
 - `/`、`/price-management` 及未知路由重定向到 `/price-management/list`；标题由路由 `meta.title` 生成。
-- `AppInfo` 字段：`name`、`version`、`environment`、`goVersion`、`wailsVersion`、`os`、`arch`。
+- `AppInfo` 字段：`name`、`version`、`environment`、`goVersion`、`wailsVersion`、`os`、`arch`；客户端界面不展示这些运行环境/技术栈信息，AppService 仅保留兼容接口。
 - `SyncService` 暴露方法仅限：`GetOverview()`、`GetHistory()`、`RetryUpload(batchID)`、`UpdateHotkey(hotkey)`；`SyncOverview` 返回非敏感的 `bitableUrl` 供物价列表展示和打开（不包含密钥）。
 - 同步状态事件 `sync:updated` 通过 `application.RegisterEvent[SyncUpdateEvent]` 注册；`App.vue` 监听后显示全局提示（toast），`SyncHistoryPage.vue` 监听后自动刷新；事件包含 `server` 与 `targetTable`。
 - 快捷键更新成功后通过 `hotkey:updated`（`HotkeyUpdatedEvent{Hotkey}`）通知前端；`App.vue` 更新侧边栏显示的快捷键并提示，系统设置页重新读取 `GetOverview()`。
@@ -302,3 +302,4 @@ git config core.hooksPath .githooks               # 启用防误传与敏感文�
 | 2026-12-23 | 装备等级推断提示词：要求 AI 对武器、头盔、项链、铠甲、腰带、鞋子、灵饰等装备类物品，即使摊位未显示等级文字，也根据装备名称、图标、等级规律和游戏知识推断并返回整数等级，不能留空或填 0；无等级物品仍留空，新增对应提示词测试。 |
 | 2026-12-23 | 新增区服自动分表与桌面右下角同步弹窗：DeepSeek 读取截图左上角区服写入 `server`，目标 Bitable 表名直接使用区服名（如 `畅玩服-梦幻西游`），缺失时客户端自动按 11 字段标准结构创建并初始化唯一索引公式；原有“上传记录”表不迁移不删除；移除 `feishu.upload_table` 配置；同步历史新增区服字段；新增无边框置顶不抢焦点弹窗窗口（缩略图、区服、物品数量、状态，完成后 3 秒自动关闭）及 `ToastService`/`ToastNotificationPage.vue`；`feishu-setup` 改为按表名参数 inspect/apply/upgrade-formulas；完成真实 Bitable 自动建表＋更新端到端验证。 |
 | 2026-12-23 | 物价列表页显示飞书多维表格地址：`SyncOverview` 增加非敏感 `bitableUrl`，页面展示完整地址并支持点击链接或“在浏览器中打开”按钮通过默认浏览器直接访问。 |
+| 2026-12-23 | 隐藏客户端技术类信息：移除顶部 `Wails v3 · Vue 3 · TypeScript` 技术栈徽标；系统设置页移除后端连接状态、应用运行环境/Go 版本/Wails 版本/运行平台等运行信息卡片及开发命令提示，仅保留快捷键与同步配置状态，并简化界面文案。 |

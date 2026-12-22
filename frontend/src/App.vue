@@ -159,11 +159,6 @@ onUnmounted(() => {
           <span class="breadcrumb-sep" aria-hidden="true">/</span>
           <span class="breadcrumb-current" aria-current="page">{{ currentTitle }}</span>
         </div>
-
-        <div class="stack-badge">
-          <span class="stack-dot" aria-hidden="true"></span>
-          Wails v3 · Vue 3 · TypeScript
-        </div>
       </header>
 
       <main class="workspace-main">

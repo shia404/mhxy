@@ -79,7 +79,7 @@ onMounted(() => {
           <p v-if="openError" class="bitable-access-error" role="alert">无法打开浏览器：{{ openError }}</p>
         </template>
         <p v-else class="bitable-access-status is-warning">
-          {{ loadError ? `读取配置失败：${loadError}` : '尚未配置飞书多维表格地址（config.yaml 的 feishu.bitable_url）' }}
+          {{ loadError ? `读取配置失败：${loadError}` : '尚未配置飞书多维表格地址' }}
         </p>
       </div>
 
