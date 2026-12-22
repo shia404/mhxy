@@ -18,6 +18,11 @@ import (
 //go:embed all:frontend/dist
 var assets embed.FS
 
+// The tray icon is embedded from the application icon.
+//
+//go:embed build/appicon.png
+var trayIcon []byte
+
 func main() {
 	cfg, configPath, err := LoadConfigWithPath()
 	if err != nil {
@@ -81,7 +86,7 @@ func main() {
 	syncService.bindToast(toastService)
 	toastService.bindApp(app)
 
-	app.Window.NewWithOptions(application.WebviewWindowOptions{
+	mainWindow := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            cfg.App.Name,
 		Width:            1000,
 		Height:           640,
@@ -95,6 +100,7 @@ func main() {
 			TitleBar:                application.MacTitleBarHiddenInset,
 		},
 	})
+	setupMainWindowTray(app, mainWindow, cfg.App.Name, trayIcon)
 
 	toastWindow := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:             "toast",

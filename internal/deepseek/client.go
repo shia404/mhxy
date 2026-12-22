@@ -25,7 +25,7 @@ const systemPrompt = `你是梦幻西游摊位截图识别助手。请识别图�
 核心原则：先判断每个物品格真正代表的主物品（item_name），再把附加的部位、技能、类型等信息填入 detail（物品详情）。尤其在收购摊位中，游戏界面可能只显示筛选后的详情文字（例如只看到“夜战”“吸血”“偷袭”或“高级必杀”），必须结合梦幻西游游戏知识推断它所属的主物品，绝不能把详情文字直接当作物品名称。
 
 要求：
-0. 区服：读取截图窗口左上角显示的区服名称（例如“畅玩服-梦幻西游”），原样填入顶层 server 字段；保留完整文字和连字符，不要把它当成摊位名称或物品名称，不要改写成其他区服，也不要省略。每张截图都必须填写 server。
+0. 区服：读取截图窗口标题/左上角显示的区服信息。窗口标题固定以“梦幻西游 ONLINE”开头，这部分不是区服，必须忽略；只提取固定开头后面的区服部分，并忽略括号、角色名和角色 ID。将区服统一写成“平台-服务器”格式，例如“畅玩服[建邺城]”填“畅玩服-建邺城”，“畅玩服[梦幻西游]”填“畅玩服-梦幻西游”。顶层 server 只填写规范化区服名，禁止填写“梦幻西游 ONLINE”、完整窗口标题、角色名或角色 ID，也不要把它当成摊位名称或物品名称。每张截图都必须填写 server。
 1. 区分摊位类型：普通摊位（玩家出售物品）stall_type 填 "normal"；收购摊位（玩家收购物品）stall_type 填 "buying"；无法确定时填 "unknown"。
 2. 提取摊位中清晰可见的物品：
    - 物品图标左上角的数字表示该格物品的数量/堆叠数量，不是物品名称、等级、属性或价格，必须完全忽略；不要输出数量，也不要按数量重复列出物品，每个物品格子只输出一条。
@@ -46,7 +46,7 @@ const systemPrompt = `你是梦幻西游摊位截图识别助手。请识别图�
 4. 只根据图片中明确可见的信息和上述游戏常识判断，不要编造物品名称、详情、等级或金额；无法判断所属主物品时给出 warning。忽略的左上角数量不需要出现在输出中。
 5. 输出必须符合以下 json 结构（下面的收购摊位示例仅用于说明只显示详情时的正确归类，不代表实际数量或价格）：
 {
-  "server": "区服名称，位于截图窗口左上角，例如 畅玩服-梦幻西游",
+  "server": "规范化区服名称（忽略固定的 梦幻西游 ONLINE 开头），例如 畅玩服-建邺城",
   "stalls": [
     {
       "stall_type": "buying",
@@ -68,7 +68,7 @@ const systemPrompt = `你是梦幻西游摊位截图识别助手。请识别图�
   ],
   "warnings": ["可选：需要提醒用户的识别问题"]
 }
-反例：收购摊位只显示“夜战”时，绝不能输出 {"item_name": "夜战", "detail": ""}；必须识别为 {"item_name": "魔兽要诀", "detail": "夜战"}。只显示“高级必杀”时，必须识别为 {"item_name": "高级魔兽要诀", "detail": "高级必杀"}，不能输出 {"item_name": "必杀"} 或去掉“高级”。`
+反例：收购摊位只显示“夜战”时，绝不能输出 {"item_name": "夜战", "detail": ""}；必须识别为 {"item_name": "魔兽要诀", "detail": "夜战"}。只显示“高级必杀”时，必须识别为 {"item_name": "高级魔兽要诀", "detail": "高级必杀"}，不能输出 {"item_name": "必杀"} 或去掉“高级”。区服反例：server 绝不能输出 “梦幻西游 ONLINE”、完整窗口标题或角色名，必须输出规范化区服名，例如“畅玩服-建邺城”。`
 
 const userText = "请识别这张梦幻西游摊位截图中的摊位类型和物品信息，并严格按要求输出 json。"
 
@@ -395,7 +395,7 @@ func ParseResult(content string) (Result, error) {
 	}
 
 	result := Result{
-		Server:   truncateText(cleanName(raw.Server), 80),
+		Server:   normalizeServerName(raw.Server),
 		Stalls:   make([]Stall, 0, len(raw.Stalls)),
 		Warnings: make([]string, 0),
 	}
@@ -465,6 +465,46 @@ func stripCodeFence(content string) string {
 
 func cleanName(value string) string {
 	return strings.Join(strings.Fields(strings.TrimSpace(value)), " ")
+}
+
+// normalizeServerName only cleans formatting of the AI-recognized server name:
+// strips an accidentally included fixed title prefix, trailing role segment,
+// wrappers, and converts 平台[服务器] to 平台-服务器. No local OCR is performed.
+func normalizeServerName(value string) string {
+	s := cleanName(value)
+	if s == "" {
+		return ""
+	}
+	lower := strings.ToLower(s)
+	const prefix = "梦幻西游 online"
+	if strings.HasPrefix(lower, prefix) {
+		s = strings.TrimSpace(s[len(prefix):])
+	}
+	for strings.HasPrefix(s, "-") || strings.HasPrefix(s, "(") || strings.HasPrefix(s, "（") {
+		s = strings.TrimSpace(strings.TrimLeft(s, "-"))
+		s = strings.TrimSpace(strings.TrimLeft(s, "("))
+		s = strings.TrimSpace(strings.TrimLeft(s, "（"))
+	}
+	for strings.HasSuffix(s, ")") || strings.HasSuffix(s, "）") {
+		s = strings.TrimSpace(strings.TrimRight(s, ")"))
+		s = strings.TrimSpace(strings.TrimRight(s, "）"))
+	}
+	if idx := strings.Index(s, " - "); idx >= 0 {
+		s = s[:idx]
+	}
+	s = strings.ReplaceAll(s, "[", "-")
+	s = strings.ReplaceAll(s, "【", "-")
+	s = strings.ReplaceAll(s, "]", "")
+	s = strings.ReplaceAll(s, "】", "")
+	for strings.Contains(s, " -") || strings.Contains(s, "- ") {
+		s = strings.ReplaceAll(s, " -", "-")
+		s = strings.ReplaceAll(s, "- ", "-")
+	}
+	for strings.Contains(s, "--") {
+		s = strings.ReplaceAll(s, "--", "-")
+	}
+	s = strings.Trim(s, "- ")
+	return truncateText(cleanName(s), 80)
 }
 
 // stripLeadingQuantity removes a leading stack-count number accidentally

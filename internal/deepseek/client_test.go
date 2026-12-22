@@ -116,7 +116,7 @@ func TestRecognizeStallRequestAndParsing(t *testing.T) {
 			t.Errorf("system prompt missing equipment level guidance %q", want)
 		}
 	}
-	for _, want := range []string{"顶层 server 字段", "左上角显示的区服名称", "畅玩服-梦幻西游"} {
+	for _, want := range []string{"顶层 server 只填写规范化区服名", "梦幻西游 ONLINE", "不是区服", "畅玩服-建邺城", "畅玩服[建邺城]"} {
 		if !strings.Contains(systemPromptText, want) {
 			t.Errorf("system prompt missing server guidance %q", want)
 		}
@@ -273,6 +273,22 @@ func TestParseResultSkipsInvalidItemsAndNormalizesTypes(t *testing.T) {
 	}
 	if len(result.Warnings) < 4 {
 		t.Errorf("Warnings = %#v, want invalid item and unknown type warnings", result.Warnings)
+	}
+}
+
+func TestNormalizeServerName(t *testing.T) {
+	tests := map[string]string{
+		"畅玩服[建邺城]": "畅玩服-建邺城",
+		"梦幻西游 ONLINE - (畅玩服[建邺城] - 角色名[123456])": "畅玩服-建邺城",
+		"梦幻西游 ONLINE":            "",
+		" 畅玩服-梦幻西游 ":             "畅玩服-梦幻西游",
+		"畅玩服【梦幻西游】":              "畅玩服-梦幻西游",
+		"梦幻西游 ONLINE - 畅玩服[建邺城]": "畅玩服-建邺城",
+	}
+	for input, want := range tests {
+		if got := normalizeServerName(input); got != want {
+			t.Errorf("normalizeServerName(%q) = %q, want %q", input, got, want)
+		}
 	}
 }
 
