@@ -13,3 +13,84 @@ export interface AppInfo {
     "os": string;
     "arch": string;
 }
+
+/**
+ * HotkeyUpdatedEvent is emitted after the global capture shortcut changes.
+ */
+export interface HotkeyUpdatedEvent {
+    "hotkey": string;
+}
+
+/**
+ * SyncBatchView is one sync history batch exposed to the history page.
+ */
+export interface SyncBatchView {
+    "id": string;
+    "capturedAt": string;
+    "completedAt": string;
+    "status": string;
+    "windowTitle": string;
+    "stallCount": number;
+    "itemCount": number;
+    "server": string;
+    "targetSheet": string;
+    "remoteRange": string;
+    "errorMessage": string;
+    "warnings": string;
+    "attemptCount": number;
+    "items": SyncItemView[] | null;
+}
+
+/**
+ * SyncItemView is a recognized item exposed to the history page.
+ */
+export interface SyncItemView {
+    "position": number;
+    "stallType": string;
+    "stallName": string;
+    "itemName": string;
+    "detail": string;
+    "level": number;
+    "price": number;
+    "rawPrice": string;
+}
+
+/**
+ * SyncOverview describes non-secret integration and shortcut status.
+ */
+export interface SyncOverview {
+    "hotkey": string;
+    "hotkeyRegistered": boolean;
+    "hotkeyError": string;
+    "deepSeekConfigured": boolean;
+    "deepSeekModel": string;
+    "feishuConfigured": boolean;
+    "bitableUrl": string;
+    "historyDbPath": string;
+}
+
+/**
+ * SyncUpdateEvent is emitted to the frontend whenever a sync batch changes state.
+ */
+export interface SyncUpdateEvent {
+    "batchId": string;
+    "status": string;
+    "message": string;
+    "itemCount": number;
+    "timestamp": string;
+    "server": string;
+    "targetTable": string;
+}
+
+/**
+ * ToastEvent is the state rendered by the bottom-right desktop toast window.
+ */
+export interface ToastEvent {
+    "visible": boolean;
+    "thumbnail": string;
+    "server": string;
+    "itemCount": number;
+    "status": string;
+    "message": string;
+    "tone": string;
+}

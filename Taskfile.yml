@@ -20,9 +20,11 @@ includes:
 
 tasks:
   build:
-    summary: Builds the application
+    summary: Builds the application and copies the Windows executable to the project root
     cmds:
       - task: "{{.GOOS}}:build"
+      - cmd: powershell -NoProfile -Command "Copy-Item -LiteralPath 'bin/mhxy.exe' -Destination 'mhxy.exe' -Force"
+        platforms: [windows]
 
   package:
     summary: Packages a production build of the application

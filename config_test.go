@@ -22,9 +22,20 @@ app:
   version: "1.2.3"
   description: "Custom description"
   environment: "production"
+screenshot:
+  hotkey: "F8"
+deepseek:
+  base_url: "https://example.com/v1"
+  model: "test-model"
+  timeout_seconds: 30
+feishu:
+  app_id: "cli_test"
+  bitable_url: "https://example.feishu.cn/wiki/test"
+storage:
+  history_db: "D:/data/history.db"
 secrets:
-  api_key: "test-key"
-  api_secret: "test-secret"
+  deepseek_api_key: "test-deepseek-key"
+  feishu_app_secret: "test-feishu-secret"
 `)
 
 	cfg, err := loadConfigFile(path)
@@ -44,11 +55,75 @@ secrets:
 	if cfg.App.Environment != "production" {
 		t.Errorf("App.Environment = %q, want %q", cfg.App.Environment, "production")
 	}
-	if cfg.Secrets.APIKey != "test-key" {
-		t.Errorf("Secrets.APIKey = %q, want %q", cfg.Secrets.APIKey, "test-key")
+	if cfg.Screenshot.Hotkey != "F8" {
+		t.Errorf("Screenshot.Hotkey = %q, want %q", cfg.Screenshot.Hotkey, "F8")
 	}
-	if cfg.Secrets.APISecret != "test-secret" {
-		t.Errorf("Secrets.APISecret = %q, want %q", cfg.Secrets.APISecret, "test-secret")
+	if cfg.DeepSeek.BaseURL != "https://example.com/v1" || cfg.DeepSeek.Model != "test-model" || cfg.DeepSeek.TimeoutSeconds != 30 {
+		t.Errorf("DeepSeek = %+v, want custom values", cfg.DeepSeek)
+	}
+	if cfg.Feishu.AppID != "cli_test" || cfg.Feishu.BitableURL != "https://example.feishu.cn/wiki/test" {
+		t.Errorf("Feishu = %+v, want custom values", cfg.Feishu)
+	}
+	if cfg.Storage.HistoryDB != "D:/data/history.db" {
+		t.Errorf("Storage.HistoryDB = %q, want %q", cfg.Storage.HistoryDB, "D:/data/history.db")
+	}
+	if cfg.Secrets.DeepSeekAPIKey != "test-deepseek-key" {
+		t.Errorf("Secrets.DeepSeekAPIKey = %q, want %q", cfg.Secrets.DeepSeekAPIKey, "test-deepseek-key")
+	}
+	if cfg.Secrets.FeishuAppSecret != "test-feishu-secret" {
+		t.Errorf("Secrets.FeishuAppSecret = %q, want %q", cfg.Secrets.FeishuAppSecret, "test-feishu-secret")
+	}
+	if !cfg.DeepSeekConfigured() {
+		t.Error("DeepSeekConfigured() = false, want true")
+	}
+	if !cfg.FeishuConfigured() {
+		t.Error("FeishuConfigured() = false, want true")
+	}
+}
+
+func TestDefaultConfigScreenshotDeepSeekFeishu(t *testing.T) {
+	cfg := DefaultConfig()
+	if cfg.Screenshot.Hotkey == "" {
+		t.Error("Screenshot.Hotkey is empty")
+	}
+	if cfg.DeepSeek.Timeout() <= 0 {
+		t.Error("DeepSeek.Timeout() must be positive")
+	}
+	if cfg.DeepSeekConfigured() {
+		t.Error("DeepSeekConfigured() = true for default config without secrets")
+	}
+	if cfg.FeishuConfigured() {
+		t.Error("FeishuConfigured() = true for default config without credentials")
+	}
+}
+
+func TestLoadConfigFileRejectsInvalidIntegrationSettings(t *testing.T) {
+	tests := map[string]string{
+		"empty hotkey": `
+screenshot:
+  hotkey: ""
+`,
+		"invalid deepseek url": `
+deepseek:
+  base_url: "not-a-url"
+`,
+		"invalid deepseek timeout": `
+deepseek:
+  timeout_seconds: 0
+`,
+		"invalid bitable url": `
+feishu:
+  bitable_url: "not-a-url"
+`,
+	}
+
+	for name, content := range tests {
+		t.Run(name, func(t *testing.T) {
+			path := writeTestConfig(t, t.TempDir(), configFileName, content)
+			if _, err := loadConfigFile(path); err == nil {
+				t.Fatal("loadConfigFile() error = nil, want validation error")
+			}
+		})
 	}
 }
 

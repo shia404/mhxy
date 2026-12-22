@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { Events } from '@wailsio/runtime'
+import { HotkeyUpdated, SyncUpdated } from '../bindings/events'
+import { SyncService, type SyncOverview } from '../bindings/github.com/shia404/mhxy'
 import AppIcon from './components/AppIcon.vue'
 
 interface MenuItem {
@@ -9,8 +12,20 @@ interface MenuItem {
   icon: string
 }
 
+type ToastTone = 'info' | 'success' | 'danger' | 'muted'
+
 const route = useRoute()
 const isPriceGroupOpen = ref(true)
+const overview = ref<SyncOverview | null>(null)
+const toast = ref<{ visible: boolean; message: string; tone: ToastTone }>({
+  visible: false,
+  message: '',
+  tone: 'info',
+})
+
+let offSync: (() => void) | undefined
+let offHotkey: (() => void) | undefined
+let toastTimer: number | undefined
 
 const priceMenuItems: MenuItem[] = [
   { label: '物价列表', to: '/price-management/list', icon: 'price-list' },
@@ -24,6 +39,69 @@ const currentTitle = computed(() => {
 })
 
 const isPriceManagement = computed(() => route.path.startsWith('/price-management'))
+const hotkeyLabel = computed(() => overview.value?.hotkey || 'Ctrl+Shift+S')
+
+function toneForStatus(status: string): ToastTone {
+  if (status === 'synced') return 'success'
+  if (status.endsWith('_failed')) return 'danger'
+  if (status === 'no_items') return 'muted'
+  return 'info'
+}
+
+function showToast(status: string, message: string) {
+  toast.value = {
+    visible: true,
+    message,
+    tone: toneForStatus(status),
+  }
+  if (toastTimer) {
+    window.clearTimeout(toastTimer)
+  }
+  toastTimer = window.setTimeout(() => {
+    toast.value.visible = false
+  }, 5000)
+}
+
+async function loadOverview() {
+  try {
+    overview.value = await SyncService.GetOverview()
+  } catch (error) {
+    console.error(error)
+  }
+}
+
+onMounted(() => {
+  void loadOverview()
+  offSync = Events.On(SyncUpdated, (event) => {
+    const data = event.data
+    if (data?.message) {
+      showToast(data.status, data.message)
+    }
+  })
+  offHotkey = Events.On(HotkeyUpdated, (event) => {
+    const hotkey = event.data?.hotkey
+    if (!hotkey) return
+    if (overview.value) {
+      overview.value = {
+        ...overview.value,
+        hotkey,
+        hotkeyRegistered: true,
+        hotkeyError: '',
+      }
+    } else {
+      void loadOverview()
+    }
+    showToast('synced', `截图快捷键已更新为 ${hotkey}`)
+  })
+})
+
+onUnmounted(() => {
+  offSync?.()
+  offHotkey?.()
+  if (toastTimer) {
+    window.clearTimeout(toastTimer)
+  }
+})
 </script>
 
 <template>
@@ -69,7 +147,7 @@ const isPriceManagement = computed(() => route.path.startsWith('/price-managemen
         <span class="sidebar-footer-dot" aria-hidden="true"></span>
         <div class="sidebar-footer-text">
           <span class="sidebar-footer-title">本地桌面客户端</span>
-          <span class="sidebar-footer-subtitle">Wails v3 · Vue 3</span>
+          <span class="sidebar-footer-subtitle">截图快捷键 <kbd class="footer-hotkey">{{ hotkeyLabel }}</kbd></span>
         </div>
       </div>
     </aside>
@@ -97,4 +175,11 @@ const isPriceManagement = computed(() => route.path.startsWith('/price-managemen
       </main>
     </div>
   </div>
+
+  <Transition name="toast">
+    <div v-if="toast.visible" class="sync-toast" :class="`tone-${toast.tone}`" role="status" aria-live="polite">
+      <span class="sync-toast-dot" aria-hidden="true"></span>
+      <span class="sync-toast-message">{{ toast.message }}</span>
+    </div>
+  </Transition>
 </template>

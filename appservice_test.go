@@ -10,7 +10,7 @@ func TestGetAppInfoUsesConfig(t *testing.T) {
 	cfg.App.Name = "custom-app"
 	cfg.App.Version = "9.9.9"
 	cfg.App.Environment = "staging"
-	cfg.Secrets.APIKey = "must-not-leak"
+	cfg.Secrets.DeepSeekAPIKey = "must-not-leak"
 
 	info := NewAppService(cfg).GetAppInfo()
 

@@ -9,7 +9,22 @@ app:
   description: "梦幻西游助手桌面客户端"
   environment: "development" # development / production
 
+screenshot:
+  hotkey: "Ctrl+Shift+S" # 全局快捷键；截取触发时的前台活动窗口
+
+deepseek:
+  base_url: "https://api.deepseek.com"
+  model: "deepseek-flash"
+  timeout_seconds: 90
+
+feishu:
+  app_id: "" # 飞书自建应用 App ID
+  bitable_url: "" # 目标飞书多维表格地址（支持 /base/ 或 /wiki/ 链接；按识别到的区服名自动分表）
+
+storage:
+  history_db: "" # 为空时使用 <用户配置目录>/mhxy/history.db
+
 # 密钥仅保存在本地 config.yaml 中，禁止提交、写入日志或返回给前端。
 secrets:
-  api_key: ""
-  api_secret: ""
+  deepseek_api_key: ""
+  feishu_app_secret: ""

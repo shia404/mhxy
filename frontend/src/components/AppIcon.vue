@@ -36,9 +36,17 @@ const ICONS: Record<string, string[]> = {
     'M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0',
   ],
   chevron: ['m6 9 6 6 6-6'],
+  'chevron-right': ['m9 6 6 6-6 6'],
   refresh: ['M20 11a8 8 0 1 0-2.3 6.3', 'M20 5v6h-6'],
   check: ['m5 12.5 4.2 4.2L19 7'],
   alert: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z', 'M12 8v4.5', 'M12 16.5h.01'],
+  camera: [
+    'M4 8a2 2 0 0 1 2-2h2l1.2-2h5.6L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8z',
+    'M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0',
+  ],
+  upload: ['M12 16V4', 'm7 9 5-5 5 5', 'M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3'],
+  clock: ['M12 7v5l3 2', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z'],
+  'external-link': ['M14 5h5v5', 'M10 14 19 5', 'M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4'],
 }
 
 const paths = computed(() => ICONS[props.name] ?? [])
