@@ -3,6 +3,7 @@
 
 /**
  * AppService exposes application information to the frontend.
+ * It only receives the non-sensitive app metadata, never Config.Secrets.
  * @module
  */
 

@@ -1,8 +1,43 @@
+# Tooling and frontend dependencies
 .task
 .wails
-bin
 frontend/dist
 frontend/node_modules
+
+# Local runtime configuration and secrets
+config.yaml
+config.*.yaml
+!config.example.yaml
+.env
+.env.*
+!.env.example
+
+# Build outputs, executables and packaged artifacts
+bin/
+dist/
+release/
+*.exe
+*.msi
+*.msix
+*.appx
+*.appxbundle
+*.dmg
+*.pkg
+*.deb
+*.rpm
+*.AppImage
+*.appimage
+*.zip
+*.7z
+*.tar.gz
+*.tgz
+*.app/
+*.dll
+*.so
+*.dylib
+*.syso
+
+# Local and OS files
 *.local
 .DS_Store
 Thumbs.db

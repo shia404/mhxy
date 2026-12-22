@@ -13,11 +13,16 @@ import (
 var assets embed.FS
 
 func main() {
+	cfg, err := LoadConfig()
+	if err != nil {
+		log.Fatalf("load config: %v", err)
+	}
+
 	app := application.New(application.Options{
-		Name:        appName,
-		Description: appDescription,
+		Name:        cfg.App.Name,
+		Description: cfg.App.Description,
 		Services: []application.Service{
-			application.NewService(NewAppService()),
+			application.NewService(NewAppService(cfg)),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
@@ -28,7 +33,7 @@ func main() {
 	})
 
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:            appName,
+		Title:            cfg.App.Name,
 		Width:            1000,
 		Height:           640,
 		MinWidth:         720,

@@ -5,12 +5,6 @@ import (
 	"runtime/debug"
 )
 
-const (
-	appName        = "mhxy"
-	appVersion     = "0.1.0"
-	appDescription = "mhxy desktop client"
-)
-
 // AppInfo describes the running application and its Go backend.
 type AppInfo struct {
 	Name         string `json:"name"`
@@ -22,18 +16,21 @@ type AppInfo struct {
 }
 
 // AppService exposes application information to the frontend.
-type AppService struct{}
+// It only receives the non-sensitive app metadata, never Config.Secrets.
+type AppService struct {
+	app AppConfig
+}
 
-// NewAppService creates the application service.
-func NewAppService() *AppService {
-	return &AppService{}
+// NewAppService creates the application service from the runtime configuration.
+func NewAppService(cfg Config) *AppService {
+	return &AppService{app: cfg.App}
 }
 
 // GetAppInfo returns metadata about the application and the Go runtime.
 func (s *AppService) GetAppInfo() AppInfo {
 	return AppInfo{
-		Name:         appName,
-		Version:      appVersion,
+		Name:         s.app.Name,
+		Version:      s.app.Version,
 		GoVersion:    runtime.Version(),
 		WailsVersion: wailsVersion(),
 		OS:           runtime.GOOS,

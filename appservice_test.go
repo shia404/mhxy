@@ -5,14 +5,19 @@ import (
 	"testing"
 )
 
-func TestGetAppInfo(t *testing.T) {
-	info := NewAppService().GetAppInfo()
+func TestGetAppInfoUsesConfig(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.App.Name = "custom-app"
+	cfg.App.Version = "9.9.9"
+	cfg.Secrets.APIKey = "must-not-leak"
 
-	if info.Name != appName {
-		t.Errorf("Name = %q, want %q", info.Name, appName)
+	info := NewAppService(cfg).GetAppInfo()
+
+	if info.Name != "custom-app" {
+		t.Errorf("Name = %q, want %q", info.Name, "custom-app")
 	}
-	if info.Version != appVersion {
-		t.Errorf("Version = %q, want %q", info.Version, appVersion)
+	if info.Version != "9.9.9" {
+		t.Errorf("Version = %q, want %q", info.Version, "9.9.9")
 	}
 	if info.GoVersion != runtime.Version() {
 		t.Errorf("GoVersion = %q, want %q", info.GoVersion, runtime.Version())
