@@ -36,10 +36,11 @@
 ## 项目概览
 
 - 桌面客户端：Wails v3.1.0，Go 1.26+（当前开发环境 Go 1.27.5）
-- 前端：Vue 3 + TypeScript + Vite
-- 模块路径：`github.com/shia404/mhxy`
-- 应用元数据：`mhxy` / `0.1.0` / `shia404` / `com.shia404.mhxy`
-- 首页通过 `AppService.GetAppInfo()` 验证 Go 与前端通信，并展示配置中的应用信息。
+- 前端：Vue 3 + Vue Router 4 + TypeScript + Vite
+- 客户端显示名：`梦幻西游助手`
+- 模块路径 / 可执行文件 / 包标识：`github.com/shia404/mhxy` / `bin/mhxy.exe` / `com.shia404.mhxy`
+- 版本与公司：`0.1.0` / `shia404`
+- 默认页面为“物价管理 / 物价列表”；“系统设置”页面通过 `AppService.GetAppInfo()` 展示配置中的应用与运行环境信息。
 
 ## 目录结构
 
@@ -62,7 +63,13 @@
 │   └── pre-push               # 推送前检查待推送提交
 ├── build/                     # Wails 各平台构建/打包资产
 ├── frontend/
-│   ├── src/                   # Vue 源码（App.vue、main.ts、style.css）
+│   ├── src/
+│   │   ├── App.vue            # 应用外壳：侧边栏、面包屑、RouterView
+│   │   ├── router/index.ts    # Hash 路由、默认路由与页面标题
+│   │   ├── components/AppIcon.vue
+│   │   ├── pages/             # PriceListPage / SyncHistoryPage / SystemSettingsPage
+│   │   ├── main.ts
+│   │   └── style.css          # 设计变量、布局、侧边栏、公共页面样式
 │   ├── bindings/              # Wails 自动生成的 TypeScript 绑定（勿手改）
 │   ├── public/favicon.svg
 │   └── package.json
@@ -86,12 +93,27 @@
 
 | 配置项 | 默认值 | 说明 |
 | --- | --- | --- |
-| `app.name` | `mhxy` | 应用名与窗口标题，必填非空 |
+| `app.name` | `梦幻西游助手` | 应用显示名与窗口标题，必填非空；可执行文件名仍为 `mhxy` |
 | `app.version` | `0.1.0` | 运行时展示的版本号，必填非空；需与 `build/config.yml` 同步 |
-| `app.description` | `mhxy desktop client` | 应用描述 |
+| `app.description` | `梦幻西游助手桌面客户端` | 应用描述 |
 | `app.environment` | `development` | 运行环境，必填非空（如 `development` / `production`） |
 | `secrets.api_key` | 空 | 预留密钥占位，接入具体服务时按需重命名或扩展 |
 | `secrets.api_secret` | 空 | 预留密钥占位，接入具体服务时按需重命名或扩展 |
+
+## 前端导航与页面
+
+- 路由使用 `vue-router` 的 Hash 模式（`createWebHashHistory`），保证 Wails 生产构建下可直接刷新和切换。
+- 侧边栏位于 `frontend/src/App.vue`：一级菜单“物价管理”（可折叠）下包含“物价列表”“同步记录”“系统设置”三个二级菜单。
+- 路由与页面：
+
+| 页面 | 路由 | 状态 |
+| --- | --- | --- |
+| 物价列表（默认） | `/price-management/list` | 页面骨架与空状态，待接入业务 |
+| 同步记录 | `/price-management/sync-history` | 页面骨架与空状态，待接入业务 |
+| 系统设置 | `/price-management/settings` | 展示 `AppService.GetAppInfo()` 的真实运行信息 |
+
+- `/`、`/price-management` 及未知路由统一重定向到 `/price-management/list`；浏览器标题由路由 `meta.title` 生成。
+- `AppInfo` 当前包含：`name`、`version`、`environment`、`goVersion`、`wailsVersion`、`os`、`arch`；不得加入密钥字段。
 
 ## 常用命令
 
@@ -112,6 +134,8 @@ git config core.hooksPath .githooks     # 启用防误传与敏感文件 hooks
 - 新增后端能力：在服务结构体上添加导出方法，在 `main.go` 注册服务并注入配置，然后运行 `wails3 generate bindings -ts -i` 或直接 `wails3 build`。
 - 不要把完整 `Config`、`SecretsConfig` 或任何密钥作为 Wails 服务方法的返回值；只暴露前端确实需要的非敏感数据。
 - 前端使用 Vue 3 `<script setup lang="ts">`；绑定文件由 Wails 生成，禁止手动修改 `frontend/bindings/`。
+- 新增页面：在 `frontend/src/pages/` 创建页面组件，在 `frontend/src/router/index.ts` 注册路由并设置 `meta.title`，同时更新侧边栏菜单、本文件与 README。
+- 菜单与页面骨架必须保持可访问性（语义化导航、`aria-current`、`aria-expanded`、键盘焦点样式）；不引入未使用的 UI 组件库。
 - 新增或修改配置加载逻辑时必须补充/更新 `config_test.go`；修改服务时同步更新 `appservice_test.go`。
 - 应用图标仍为模板默认图标，替换时更新 `build/appicon.png` 并同步生成各平台图标。
 
@@ -130,3 +154,4 @@ git config core.hooksPath .githooks     # 启用防误传与敏感文件 hooks
 | --- | --- |
 | 2026-12-22 | 初始化 Wails v3.1.0 + Vue 3 + TypeScript 基础脚手架，新增 `AppService.GetAppInfo()` 与状态首页。 |
 | 2026-12-22 | 新增 `AGENTS.md`、全局 YAML 配置（`config.yaml` / `config.example.yaml` / `config.go`）与 Git hooks 防误传规则。 |
+| 2026-12-22 | 客户端显示名改为“梦幻西游助手”；新增左侧“物价管理”一级菜单及“物价列表 / 同步记录 / 系统设置”二级页面（Vue Router Hash 路由）；`AppInfo` 新增 `environment` 字段，系统设置页展示真实运行信息。 |

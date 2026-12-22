@@ -7,6 +7,7 @@
 export interface AppInfo {
     "name": string;
     "version": string;
+    "environment": string;
     "goVersion": string;
     "wailsVersion": string;
     "os": string;

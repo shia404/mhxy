@@ -1,12 +1,12 @@
-# mhxy 全局运行时配置模板。
+# mhxy（梦幻西游助手）全局运行时配置模板。
 # 首次使用：复制本文件为同目录下的 config.yaml，再填入实际配置和密钥。
 # config.yaml 已被 .gitignore 忽略，禁止提交到 GitHub。
 # 新增配置项时，请同步更新 config.go、config.example.yaml 和 AGENTS.md。
 
 app:
-  name: "mhxy"
+  name: "梦幻西游助手"
   version: "0.1.0"
-  description: "mhxy desktop client"
+  description: "梦幻西游助手桌面客户端"
   environment: "development" # development / production
 
 # 密钥仅保存在本地 config.yaml 中，禁止提交、写入日志或返回给前端。

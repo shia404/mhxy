@@ -41,9 +41,9 @@ type SecretsConfig struct {
 func DefaultConfig() Config {
 	return Config{
 		App: AppConfig{
-			Name:        "mhxy",
+			Name:        "梦幻西游助手",
 			Version:     "0.1.0",
-			Description: "mhxy desktop client",
+			Description: "梦幻西游助手桌面客户端",
 			Environment: "development",
 		},
 	}

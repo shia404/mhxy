@@ -1,16 +1,29 @@
-# mhxy
+# 梦幻西游助手
 
-基于 **Wails v3 + Vue 3 + TypeScript** 的桌面客户端基础脚手架。Go 后端通过 Wails 服务向 Vue 前端暴露类型安全的方法，适合承载需要并发处理的桌面应用。
+**梦幻西游助手**（仓库与可执行文件名仍为 `mhxy`）是基于 **Wails v3 + Vue 3 + Vue Router + TypeScript** 的桌面客户端。Go 后端通过 Wails 服务向 Vue 前端暴露类型安全的方法，适合承载需要并发处理的桌面应用。
 
-当前首页会调用 Go 的 `AppService.GetAppInfo()`，展示应用名称、版本、Go 版本、Wails 版本和运行平台，用来验证前后端通信是否正常。
+默认进入“物价管理 / 物价列表”。“系统设置”页面会调用 Go 的 `AppService.GetAppInfo()`，展示应用名称、版本、运行环境、Go 版本、Wails 版本和运行平台。
 
 > 协作规范见 [AGENTS.md](AGENTS.md)。每次修改项目都必须同步编辑 `AGENTS.md` 并在“变更记录”中追加记录。
 
 ## 技术栈
 
 - **后端**：Go + Wails v3.1.0
-- **前端**：Vue 3 + TypeScript + Vite
+- **前端**：Vue 3 + Vue Router 4 + TypeScript + Vite
 - **构建**：Wails Taskfile（内嵌 Task 运行器）
+
+## 功能菜单
+
+左侧“物价管理”一级菜单包含以下二级页面：
+
+| 二级菜单 | 路由 | 当前状态 |
+| --- | --- | --- |
+| 物价列表（默认） | `/price-management/list` | 页面骨架与空状态，待接入物价数据与查询功能 |
+| 同步记录 | `/price-management/sync-history` | 页面骨架与空状态，待接入同步任务历史 |
+| 系统设置 | `/price-management/settings` | 展示应用、运行环境与 Go 后端连接状态（只读） |
+
+- 路由使用 Vue Router 的 Hash 模式；访问 `/` 或未知地址会自动进入物价列表。
+- 一级菜单“物价管理”支持展开与收起，当前页面在侧边栏高亮显示。
 
 ## 环境要求
 
@@ -49,9 +62,9 @@ wails3 dev
 
 ```yaml
 app:
-  name: "mhxy"
+  name: "梦幻西游助手"
   version: "0.1.0"
-  description: "mhxy desktop client"
+  description: "梦幻西游助手桌面客户端"
   environment: "development"
 
 secrets:
@@ -135,7 +148,13 @@ git check-ignore -v bin/mhxy.exe config.yaml
 ├── build/                     # Wails 构建/打包配置与图标资源
 ├── frontend/
 │   ├── src/
-│   │   ├── App.vue            # 首页：调用 Go 服务并展示状态
+│   │   ├── App.vue            # 应用外壳：侧边栏、面包屑、RouterView
+│   │   ├── router/index.ts    # Hash 路由、默认路由与页面标题
+│   │   ├── components/AppIcon.vue
+│   │   ├── pages/
+│   │   │   ├── PriceListPage.vue       # 物价列表（骨架）
+│   │   │   ├── SyncHistoryPage.vue     # 同步记录（骨架）
+│   │   │   └── SystemSettingsPage.vue  # 系统设置（运行信息与后端检测）
 │   │   ├── main.ts
 │   │   └── style.css
 │   ├── bindings/              # Wails 生成的 TypeScript 绑定（勿手改）
@@ -160,13 +179,16 @@ const info = await AppService.GetAppInfo()
 
 后台并发任务可以使用 goroutine、channel 和 `context`；需要把进度推送到界面时，使用 Wails 的事件机制（`application.RegisterEvent` + `app.Event.Emit`），避免在 goroutine 中直接操作界面。
 
+新增前端页面时，在 `frontend/src/pages/` 创建页面组件，并在 `frontend/src/router/index.ts` 注册路由与 `meta.title`，同时更新 `frontend/src/App.vue` 的菜单项、`AGENTS.md` 和本文件。
+
 ## 应用元数据
 
 | 字段 | 值 | 来源 |
 | --- | --- | --- |
-| 应用名 | `mhxy` | `config.yaml` 的 `app.name`，缺省为内置默认值 |
+| 客户端显示名 | `梦幻西游助手` | `config.yaml` 的 `app.name`，缺省为内置默认值；`build/config.yml` 的 `productName` 同步 |
 | 版本 | `0.1.0` | `config.yaml` 的 `app.version`，需与 `build/` 元数据同步 |
 | 公司 | `shia404` | `build/config.yml` |
 | 包标识 | `com.shia404.mhxy` | `build/config.yml` |
+| 可执行文件 | `bin/mhxy.exe` | `Taskfile.yml` 的 `APP_NAME`（保持不变） |
 
 替换应用图标时更新 `build/appicon.png`，再执行构建或 `wails3 task common:generate:icons` 生成各平台图标。

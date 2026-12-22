@@ -10,7 +10,7 @@ version: "0.1.0"
 section: "default"
 priority: "extra"
 maintainer: ${GIT_COMMITTER_NAME} <${GIT_COMMITTER_EMAIL}>
-description: "mhxy desktop client"
+description: "梦幻西游助手桌面客户端"
 vendor: "shia404"
 homepage: "https://wails.io"
 license: "MIT"

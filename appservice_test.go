@@ -9,6 +9,7 @@ func TestGetAppInfoUsesConfig(t *testing.T) {
 	cfg := DefaultConfig()
 	cfg.App.Name = "custom-app"
 	cfg.App.Version = "9.9.9"
+	cfg.App.Environment = "staging"
 	cfg.Secrets.APIKey = "must-not-leak"
 
 	info := NewAppService(cfg).GetAppInfo()
@@ -18,6 +19,9 @@ func TestGetAppInfoUsesConfig(t *testing.T) {
 	}
 	if info.Version != "9.9.9" {
 		t.Errorf("Version = %q, want %q", info.Version, "9.9.9")
+	}
+	if info.Environment != "staging" {
+		t.Errorf("Environment = %q, want %q", info.Environment, "staging")
 	}
 	if info.GoVersion != runtime.Version() {
 		t.Errorf("GoVersion = %q, want %q", info.GoVersion, runtime.Version())

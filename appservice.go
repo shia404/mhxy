@@ -9,6 +9,7 @@ import (
 type AppInfo struct {
 	Name         string `json:"name"`
 	Version      string `json:"version"`
+	Environment  string `json:"environment"`
 	GoVersion    string `json:"goVersion"`
 	WailsVersion string `json:"wailsVersion"`
 	OS           string `json:"os"`
@@ -31,6 +32,7 @@ func (s *AppService) GetAppInfo() AppInfo {
 	return AppInfo{
 		Name:         s.app.Name,
 		Version:      s.app.Version,
+		Environment:  s.app.Environment,
 		GoVersion:    runtime.Version(),
 		WailsVersion: wailsVersion(),
 		OS:           runtime.GOOS,

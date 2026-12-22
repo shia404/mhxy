@@ -1,7 +1,7 @@
 [Desktop Entry]
 Version=1.0
-Name=mhxy
-Comment=mhxy desktop client
+Name=梦幻西游助手
+Comment=梦幻西游助手桌面客户端
 # The Exec line includes %u to pass the URL to the application
 Exec=/usr/local/bin/mhxy %u
 Terminal=false

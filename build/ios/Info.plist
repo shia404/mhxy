@@ -3,15 +3,15 @@
 <plist version="1.0">
 	<dict>
 		<key>CFBundleDisplayName</key>
-		<string>mhxy</string>
+		<string>梦幻西游助手</string>
 		<key>CFBundleExecutable</key>
 		<string>mhxy</string>
 		<key>CFBundleGetInfoString</key>
-		<string>mhxy desktop client</string>
+		<string>梦幻西游助手桌面客户端</string>
 		<key>CFBundleIdentifier</key>
 		<string>com.shia404.mhxy</string>
 		<key>CFBundleName</key>
-		<string>mhxy</string>
+		<string>梦幻西游助手</string>
 		<key>CFBundlePackageType</key>
 		<string>APPL</string>
 		<key>CFBundleShortVersionString</key>

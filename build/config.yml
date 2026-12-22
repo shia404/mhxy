@@ -6,11 +6,11 @@ version: '3'
 # This information is used to generate the build assets.
 info:
   companyName: "shia404" # The name of the company
-  productName: "mhxy" # The name of the application
+  productName: "梦幻西游助手" # The name of the application
   productIdentifier: "com.shia404.mhxy" # The unique product identifier
-  description: "mhxy desktop client" # The application description
+  description: "梦幻西游助手桌面客户端" # The application description
   copyright: "Copyright 2026 shia404" # Copyright text
-  comments: "mhxy desktop client" # Comments
+  comments: "梦幻西游助手桌面客户端" # Comments
   version: "0.1.0" # The application version
   # cfBundleIconName: "appicon" # The macOS icon name in Assets.car icon bundles (optional)
   #                               # Should match the name of your .icon file without the extension
