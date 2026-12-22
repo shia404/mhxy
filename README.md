@@ -61,6 +61,7 @@ wails3 dev
 - `config.yaml`：本地实际配置，**已被 `.gitignore` 忽略**，可以填写真实密钥，禁止提交或上传。
 - `config.example.yaml`：提交到仓库的无密钥模板，密钥字段保持为空。
 - `build/config.yml`：仅用于 Wails 构建、打包和平台资产，不属于运行时配置。
+- 独立 exe：`wails3 build` 会先运行 `cmd/embed-config`，把本地 `config.yaml` 生成为被忽略的 `config.embedded.local.go` 并编译进 production exe；因此把 `mhxy.exe` 单独复制到没有配置文件的电脑也能运行。若目标目录存在 `config.yaml`，仍优先使用该文件。`config.embedded.local.go` 与 `mhxy.exe` 均禁止提交或上传到 GitHub；exe 内含敏感配置，只应发给可信对象。
 
 模板内容：
 
@@ -107,7 +108,7 @@ secrets:
 4. 可执行文件上级目录 `config.yaml`
 5. 用户配置目录 `mhxy/config.yaml`
 
-未找到任何配置文件时使用内置默认值；YAML 格式错误、未知字段、多个 YAML 文档或必填项为空时会报错并阻止启动。
+未找到任何配置文件时：production 构建优先使用 exe 内置配置，否则使用内置默认值；存在配置文件时优先使用配置文件。YAML 格式错误、未知字段、多个 YAML 文档或必填项为空时会报错并阻止启动。
 
 ## 快捷键截图与识别流程
 
@@ -268,16 +269,19 @@ git check-ignore -v mhxy.exe bin/mhxy.exe config.yaml
 ├── main.go                    # 加载配置、组装服务、注册快捷键与窗口
 ├── config.go                  # 全局配置结构、查找、解析与校验
 ├── config_write.go            # 快捷键写回配置（保留其他字段/注释/密钥）
+├── config_embedded.go         # 独立 exe 内置配置解析（production 构建 fallback）
 ├── config_test.go
 ├── config_write_test.go
 ├── config.example.yaml        # 可提交的全局配置模板（无密钥）
 ├── config.yaml                # 本地配置与密钥（被忽略，禁止提交）
+├── config.embedded.local.go   # 构建时生成的本地内置配置（被忽略，禁止提交）
 ├── mhxy.exe                   # 最近一次构建的根目录 exe（被忽略，禁止提交/上传）
 ├── appservice.go              # AppService 与 AppInfo
 ├── syncservice.go             # SyncService、历史视图、同步事件、手动重试
 ├── syncservice_test.go
 ├── toastservice.go            # 桌面右下角同步弹窗窗口、状态推送与 3 秒自动关闭
 ├── cmd/
+│   ├── embed-config/          # 从本地 config.yaml 生成被忽略的内置配置 Go 文件
 │   └── feishu-setup/          # 多维表格检查 / 按区服名预建或补齐数据表 / 更新唯一索引公式
 ├── internal/
 │   ├── deepseek/              # DeepSeek Vision 请求、提示词、JSON 解析（含区服 server）

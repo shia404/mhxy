@@ -30,7 +30,8 @@
 - 提交到仓库的模板是 `config.example.yaml`，其中密钥字段必须为空或明显占位符。
 - 新增配置项时同步更新：`config.go`（结构、校验、默认值）、`config.example.yaml`、本地 `config.yaml`、`README.md` 和本文件相关章节。
 - 不要把配置分散到其他文件、硬编码常量或零散环境变量；唯一支持的环境变量是 `MHXY_CONFIG`，用于显式指定配置文件路径。
-- 所有密钥只放在 `Config.Secrets`：`secrets.deepseek_api_key`、`secrets.feishu_app_secret`。禁止把完整 `Config`、`SecretsConfig` 或任何密钥返回给前端、写入日志或输出到错误消息；`AppService` 只接收 `AppConfig`，`SyncService.GetOverview()` 只返回是否已配置的布尔值和模型/表名等非敏感信息。
+- 为支持独立 exe 分发，`wails3 build` 的 `embed:config` 步骤可由 `cmd/embed-config` 读取本地 `config.yaml` 生成被 Git 忽略的 `config.embedded.local.go`（base64 编码的配置/密钥，仅带 `production` 构建标签编译进 exe）；`config.embedded.local.go` 必须被 `.gitignore` 与 `.githooks/lib/guard.sh` 拦截，严禁提交。该独立 exe 内含敏感配置，只能手动发给可信对象，仍禁止提交或上传到 GitHub / Releases。没有 `config.yaml` 时生成器会删除该文件并禁用内置配置。
+- 所有密钥只放在 `Config.Secrets`：`secrets.deepseek_api_key`、`secrets.feishu_app_secret`。禁止把完整 `Config`、`SecretsConfig` 或任何密钥返回给前端、写入日志或输出到错误消息；`AppService` 只接收 `AppConfig`，`SyncService.GetOverview()` 只返回是否已配置的布尔值和模型/表名等非敏感信息（物价列表所需的 `bitableUrl` 非密钥）。
 - `config.example.yaml` 与所有测试只能使用占位符/假密钥。
 - `build/config.yml` 仅用于 Wails 构建与打包元数据（应用名、版本、包标识等），不属于运行时配置；发版时需与 `config.example.yaml` 保持一致。
 
@@ -79,16 +80,19 @@
 ├── main.go                    # 加载配置、组装服务、注册快捷键与窗口
 ├── config.go                  # 全局配置结构、查找、解析与校验
 ├── config_write.go            # 仅更新截图快捷键并保留其他字段/注释/密钥
+├── config_embedded.go         # 独立 exe 内置配置解析（production 构建 fallback）
 ├── config_test.go             # 配置单元测试
 ├── config_write_test.go       # 快捷键写回配置测试
 ├── config.example.yaml        # 可提交的全局配置模板（无密钥）
 ├── config.yaml                # 本地实际配置与密钥（被 Git 忽略，禁止提交）
+├── config.embedded.local.go   # 构建时生成的本地内置配置（被忽略，禁止提交；仅 production tag）
 ├── mhxy.exe                   # 最近一次构建的根目录 exe（被 Git 忽略，禁止提交/上传）
 ├── appservice.go              # AppService 与 AppInfo
 ├── syncservice.go             # Wails SyncService、历史视图、同步事件
 ├── syncservice_test.go        # 同步服务视图与密钥不泄露测试
 ├── toastservice.go            # 桌面右下角置顶弹窗窗口、状态事件与 3 秒自动关闭
 ├── cmd/
+│   ├── embed-config/          # 从本地 config.yaml 生成本地忽略的内置配置 Go 文件
 │   └── feishu-setup/          # 一次性检查/按区服名预建或补齐数据表、更新唯一索引公式的工具
 ├── internal/
 │   ├── deepseek/              # DeepSeek 视觉识别请求、提示词、JSON 解析（含区服 server）
@@ -133,7 +137,7 @@
 4. 可执行文件上级目录 `config.yaml`
 5. 用户配置目录 `mhxy/config.yaml`（`os.UserConfigDir()`）
 
-没有找到任何配置文件时使用内置默认值。文件存在但语法错误、包含未知字段、包含多个 YAML 文档或必填项为空时会明确报错。
+没有找到任何配置文件时：若 production 构建包含由本地 `config.yaml` 生成的内置配置，则使用内置配置；否则使用内置默认值。存在配置文件时仍以配置文件为准。文件存在但语法错误、包含未知字段、包含多个 YAML 文档或必填项为空时会明确报错。修改快捷键且配置文件不存在时，创建的配置文件基于当前生效的默认/内置配置，保留内置的密钥与地址。
 
 | 配置项 | 默认值 | 说明 |
 | --- | --- | --- |
@@ -303,3 +307,4 @@ git config core.hooksPath .githooks               # 启用防误传与敏感文�
 | 2026-12-23 | 新增区服自动分表与桌面右下角同步弹窗：DeepSeek 读取截图左上角区服写入 `server`，目标 Bitable 表名直接使用区服名（如 `畅玩服-梦幻西游`），缺失时客户端自动按 11 字段标准结构创建并初始化唯一索引公式；原有“上传记录”表不迁移不删除；移除 `feishu.upload_table` 配置；同步历史新增区服字段；新增无边框置顶不抢焦点弹窗窗口（缩略图、区服、物品数量、状态，完成后 3 秒自动关闭）及 `ToastService`/`ToastNotificationPage.vue`；`feishu-setup` 改为按表名参数 inspect/apply/upgrade-formulas；完成真实 Bitable 自动建表＋更新端到端验证。 |
 | 2026-12-23 | 物价列表页显示飞书多维表格地址：`SyncOverview` 增加非敏感 `bitableUrl`，页面展示完整地址并支持点击链接或“在浏览器中打开”按钮通过默认浏览器直接访问。 |
 | 2026-12-23 | 隐藏客户端技术类信息：移除顶部 `Wails v3 · Vue 3 · TypeScript` 技术栈徽标；系统设置页移除后端连接状态、应用运行环境/Go 版本/Wails 版本/运行平台等运行信息卡片及开发命令提示，仅保留快捷键与同步配置状态，并简化界面文案。 |
+| 2026-12-23 | 支持单文件独立 exe：新增 `cmd/embed-config`，`wails3 build` 构建前从本地 `config.yaml` 生成被忽略的 `config.embedded.local.go`（仅 `production` 构建标签）并编译进 exe；无配置文件时使用内置配置，存在 `config.yaml` 时仍优先使用配置文件；快捷键写回配置不存在时保留内置配置；同步更新 `.gitignore` 与 `.githooks/lib/guard.sh` 拦截内置配置文件；已用单文件 exe 验证无需外置配置即可启动。 |

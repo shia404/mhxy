@@ -19,9 +19,15 @@ includes:
   android: ./build/android/Taskfile.yml
 
 tasks:
+  embed:config:
+    summary: Bakes local ignored config.yaml into an ignored production-tag Go file
+    cmds:
+      - go run ./cmd/embed-config
+
   build:
     summary: Builds the application and copies the Windows executable to the project root
     cmds:
+      - task: embed:config
       - task: "{{.GOOS}}:build"
       - cmd: powershell -NoProfile -Command "Copy-Item -LiteralPath 'bin/mhxy.exe' -Destination 'mhxy.exe' -Force"
         platforms: [windows]
@@ -29,6 +35,7 @@ tasks:
   package:
     summary: Packages a production build of the application
     cmds:
+      - task: embed:config
       - task: "{{.GOOS}}:package"
 
   run:

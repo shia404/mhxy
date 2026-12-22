@@ -26,7 +26,7 @@ is_forbidden_path() {
         config.example.yaml|*/config.example.yaml)
             return 1
             ;;
-        config.yaml|*/config.yaml|config.*.yaml|*/config.*.yaml|.env|*/.env|.env.*|*/.env.*)
+        config.yaml|*/config.yaml|config.*.yaml|*/config.*.yaml|config.embedded.local.go|*/config.embedded.local.go|.env|*/.env|.env.*|*/.env.*)
             return 0
             ;;
     esac

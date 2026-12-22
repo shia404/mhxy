@@ -35,7 +35,10 @@ func saveHotkey(path, hotkey string) error {
 	}
 
 	if len(bytes.TrimSpace(data)) == 0 {
-		cfg := DefaultConfig()
+		cfg, err := defaultRuntimeConfig()
+		if err != nil {
+			return err
+		}
 		cfg.Screenshot.Hotkey = hotkey
 		encoded, err := yaml.Marshal(cfg)
 		if err != nil {

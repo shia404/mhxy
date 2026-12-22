@@ -174,7 +174,11 @@ func loadConfigFromPathsWithPath(paths []string) (Config, string, error) {
 		}
 	}
 
-	return DefaultConfig(), defaultConfigWritePath(), nil
+	cfg, err := defaultRuntimeConfig()
+	if err != nil {
+		return Config{}, "", err
+	}
+	return cfg, defaultConfigWritePath(), nil
 }
 
 func loadConfigFile(path string) (Config, error) {

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/base64"
 	"os"
 	"path/filepath"
 	"testing"
@@ -244,5 +245,62 @@ func TestLoadConfigEnvOverrideMustExist(t *testing.T) {
 
 	if _, err := LoadConfig(); err == nil {
 		t.Fatal("LoadConfig() error = nil, want error for missing MHXY_CONFIG file")
+	}
+}
+
+func TestEmbeddedConfigFallback(t *testing.T) {
+	old := embeddedConfigYAMLBase64
+	t.Cleanup(func() { embeddedConfigYAMLBase64 = old })
+	raw := []byte(`app:
+  name: "内置应用"
+  version: "1.2.3"
+  description: "内置配置"
+  environment: "production"
+screenshot:
+  hotkey: "Ctrl+Shift+S"
+deepseek:
+  base_url: "https://api.deepseek.com"
+  model: "deepseek-flash"
+  timeout_seconds: 90
+feishu:
+  app_id: "cli_embedded_test"
+  bitable_url: "https://example.feishu.cn/wiki/embedded"
+storage:
+  history_db: ""
+secrets:
+  deepseek_api_key: "embedded-deepseek-placeholder"
+  feishu_app_secret: "embedded-feishu-placeholder"
+`)
+	embeddedConfigYAMLBase64 = base64.StdEncoding.EncodeToString(raw)
+
+	cfg, path, err := loadConfigFromPathsWithPath([]string{filepath.Join(t.TempDir(), "missing.yaml")})
+	if err != nil {
+		t.Fatalf("loadConfigFromPathsWithPath() error = %v", err)
+	}
+	if cfg.App.Name != "内置应用" || cfg.App.Version != "1.2.3" {
+		t.Errorf("embedded App = %+v", cfg.App)
+	}
+	if !cfg.DeepSeekConfigured() || !cfg.FeishuConfigured() {
+		t.Errorf("embedded config not recognized as configured")
+	}
+	if cfg.Secrets.DeepSeekAPIKey != "embedded-deepseek-placeholder" || cfg.Secrets.FeishuAppSecret != "embedded-feishu-placeholder" {
+		t.Errorf("embedded secrets were not loaded")
+	}
+	if !filepath.IsAbs(path) && filepath.Base(path) != configFileName {
+		t.Errorf("fallback config path = %q, want default config path", path)
+	}
+
+	// Saving a hotkey when no file exists must preserve embedded config values.
+	newPath := filepath.Join(t.TempDir(), "nested", configFileName)
+	if err := saveHotkey(newPath, "F8"); err != nil {
+		t.Fatalf("saveHotkey() error = %v", err)
+	}
+	loaded, err := loadConfigFile(newPath)
+	if err != nil {
+		t.Fatalf("loadConfigFile() error = %v", err)
+	}
+	if loaded.Screenshot.Hotkey != "F8" || loaded.Secrets.DeepSeekAPIKey != "embedded-deepseek-placeholder" ||
+		loaded.Feishu.BitableURL != "https://example.feishu.cn/wiki/embedded" {
+		t.Errorf("saved config lost embedded values: %+v", loaded)
 	}
 }
